@@ -1,0 +1,1008 @@
+local Library = {}
+Library.__index = Library
+
+local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local TextService = game:GetService("TextService")
+local Player = game.Players.LocalPlayer
+
+local function Tween(obj,time,data)
+    TweenService:Create(
+        obj,
+        TweenInfo.new(time,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),
+        data
+    ):Play()
+end
+
+local function Dragify(frame,hold)
+    local drag,dragInput,start,startPos
+
+    local function Update(input)
+        local delta = input.Position - start
+
+        frame.Position = UDim2.new(
+            startPos.X.Scale,startPos.X.Offset + delta.X,
+            startPos.Y.Scale,startPos.Y.Offset + delta.Y
+        )
+    end
+
+    hold.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 then
+            drag = true
+            start = i.Position
+            startPos = frame.Position
+
+            i.Changed:Connect(function()
+                if i.UserInputState == Enum.UserInputState.End then
+                    drag = false
+                end
+            end)
+        end
+    end)
+
+    hold.InputChanged:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseMovement then
+            dragInput = i
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(i)
+        if drag and i == dragInput then
+            Update(i)
+        end
+    end)
+end
+
+function Library:CreateWindow(title)
+    local self = setmetatable({},Library)
+
+    local gui = Instance.new("ScreenGui")
+    gui.ResetOnSpawn = false
+    gui.Parent = Player.PlayerGui
+
+    local notifyHolder = Instance.new("Frame")
+    notifyHolder.Size = UDim2.new(0,320,1,-20)
+    notifyHolder.Position = UDim2.new(1,-15,0,10)
+    notifyHolder.AnchorPoint = Vector2.new(1,0)
+    notifyHolder.BackgroundTransparency = 1
+    notifyHolder.Parent = gui
+
+    local notifyList = Instance.new("UIListLayout")
+    notifyList.Padding = UDim.new(0,8)
+    notifyList.FillDirection = Enum.FillDirection.Vertical
+    notifyList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+    notifyList.VerticalAlignment = Enum.VerticalAlignment.Bottom
+    notifyList.Parent = notifyHolder
+
+    local open = Instance.new("ImageButton")
+open.Size = UDim2.new(0,52,0,52)
+open.Position = UDim2.new(0,18,0.5,-16)
+open.BackgroundColor3 = Color3.fromRGB(15,15,15)
+open.Image = "rbxassetid://7733960981"
+open.ScaleType = Enum.ScaleType.Fit
+open.ImageTransparency = 0.05
+open.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0,6)
+corner.Parent = open
+
+    local main = Instance.new("Frame")
+    main.Size = UDim2.new(0,430,0,270)
+    main.Position = UDim2.new(.5,-215,.5,-135)
+    main.BackgroundColor3 = Color3.fromRGB(15,15,15)
+    main.BackgroundTransparency = .08
+    main.Visible = false
+    main.Parent = gui
+    Instance.new("UICorner",main).CornerRadius = UDim.new(0,14)
+
+    local top = Instance.new("TextLabel")
+    top.Size = UDim2.new(1,0,0,34)
+    top.BackgroundTransparency = 1
+    top.Text = title or "Window"
+    top.TextColor3 = Color3.new(1,1,1)
+    top.Font = Enum.Font.GothamBold
+    top.TextSize = 14
+    top.Parent = main
+
+    local close = Instance.new("TextButton")
+close.Size = UDim2.new(0,24,0,24)
+close.Position = UDim2.new(1,-28,0,5)
+close.BackgroundTransparency = 1
+close.Text = "X"
+close.TextColor3 = Color3.new(1,1,1)
+close.Font = Enum.Font.GothamBold
+close.TextSize = 14
+close.Parent = main
+
+close.MouseButton1Click:Connect(function()
+    gui:Destroy()
+end)
+
+    local tabs = Instance.new("Frame")
+    tabs.Size = UDim2.new(0,120,1,-34)
+    tabs.Position = UDim2.new(0,0,0,34)
+    tabs.BackgroundTransparency = 1
+    tabs.Parent = main
+
+    local pages = Instance.new("Frame")
+    pages.Size = UDim2.new(1,-126,1,-40)
+    pages.Position = UDim2.new(0,122,0,36)
+    pages.BackgroundTransparency = 1
+    pages.Parent = main
+
+    local list = Instance.new("UIListLayout")
+    list.Padding = UDim.new(0,6)
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+    list.Parent = tabs
+
+    local pad = Instance.new("UIPadding")
+    pad.PaddingLeft = UDim.new(0,6)
+    pad.PaddingRight = UDim.new(0,6)
+    pad.PaddingTop = UDim.new(0,6)
+    pad.Parent = tabs
+
+    self.Gui = gui
+    self.Main = main
+    self.Pages = pages
+    self.Tabs = tabs
+    self.Title = top
+    self.Current = nil
+
+    function self:SetTitle(text)
+        top.Text = text
+    end
+
+   function self:DestroyGui()
+    if self.Gui then
+        self.Gui:Destroy()
+    end
+end
+
+function self:SetCorner(radius)
+    radius = radius or 10
+
+    for _,v in pairs(self.Gui:GetDescendants()) do
+        if v:IsA("UICorner") then
+            v.CornerRadius = UDim.new(0,radius)
+        end
+    end
+end
+
+    function self:Notify(titleText,msg,timeShow)
+        timeShow = timeShow or 4
+
+        local box = Instance.new("Frame")
+        box.Size = UDim2.new(0,0,0,58)
+        box.BackgroundColor3 = Color3.fromRGB(18,18,18)
+        box.BackgroundTransparency = .18
+        box.Parent = notifyHolder
+        Instance.new("UICorner",box).CornerRadius = UDim.new(0,12)
+
+        local stroke = Instance.new("UIStroke")
+        stroke.Transparency = .65
+        stroke.Parent = box
+
+        local titleLbl = Instance.new("TextLabel")
+        titleLbl.Size = UDim2.new(1,-14,0,18)
+        titleLbl.Position = UDim2.new(0,8,0,6)
+        titleLbl.BackgroundTransparency = 1
+        titleLbl.Font = Enum.Font.GothamBold
+        titleLbl.TextSize = 13
+        titleLbl.TextColor3 = Color3.new(1,1,1)
+        titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+        titleLbl.Text = titleText or "Notification"
+        titleLbl.Parent = box
+
+        local textLbl = Instance.new("TextLabel")
+        textLbl.Size = UDim2.new(1,-14,0,26)
+        textLbl.Position = UDim2.new(0,8,0,25)
+        textLbl.BackgroundTransparency = 1
+        textLbl.Font = Enum.Font.GothamMedium
+        textLbl.TextSize = 12
+        textLbl.TextWrapped = true
+        textLbl.TextColor3 = Color3.fromRGB(220,220,220)
+        textLbl.TextXAlignment = Enum.TextXAlignment.Left
+        textLbl.TextYAlignment = Enum.TextYAlignment.Top
+        textLbl.Text = msg or ""
+        textLbl.Parent = box
+
+        local size = TextService:GetTextSize(
+            msg or "",
+            12,
+            Enum.Font.GothamMedium,
+            Vector2.new(270,999)
+        )
+
+        local height = math.max(58,size.Y + 34)
+
+        Tween(box,.18,{Size = UDim2.new(0,300,0,height)})
+
+        task.delay(timeShow,function()
+            Tween(box,.18,{Size = UDim2.new(0,0,0,height)})
+            task.wait(.2)
+            box:Destroy()
+        end)
+    end
+
+    open.MouseButton1Click:Connect(function()
+        if main.Visible then
+            Tween(main,.18,{Size = UDim2.new(0,430,0,0)})
+            task.wait(.18)
+            main.Visible = false
+            main.Size = UDim2.new(0,430,0,270)
+        else
+            main.Size = UDim2.new(0,430,0,0)
+            main.Visible = true
+            Tween(main,.18,{Size = UDim2.new(0,430,0,270)})
+        end
+    end)
+
+    Dragify(main,top)
+    Dragify(open,open)
+
+    return self
+end
+
+function Library:CreateTab(name,icon)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1,0,0,30)
+    button.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    button.BackgroundTransparency = .94
+    button.Text = ""
+    button.Parent = self.Tabs
+    Instance.new("UICorner",button).CornerRadius = UDim.new(0,10)
+
+    local img = Instance.new("ImageLabel")
+    img.Size = UDim2.new(0,16,0,16)
+    img.Position = UDim2.new(0,8,.5,-8)
+    img.BackgroundTransparency = 1
+    img.Image = icon or ""
+    img.Parent = button
+
+    local txt = Instance.new("TextLabel")
+    txt.Size = UDim2.new(1,-30,1,0)
+    txt.Position = UDim2.new(0,26,0,0)
+    txt.BackgroundTransparency = 1
+    txt.Text = name
+    txt.TextColor3 = Color3.fromRGB(170,170,170)
+    txt.Font = Enum.Font.GothamMedium
+    txt.TextSize = 13
+    txt.TextXAlignment = Enum.TextXAlignment.Left
+    txt.Parent = button
+
+    local page = Instance.new("ScrollingFrame")
+    page.Size = UDim2.new(1,0,1,0)
+    page.BackgroundTransparency = 1
+    page.BorderSizePixel = 0
+    page.ScrollBarThickness = 2
+    page.CanvasSize = UDim2.new()
+    page.Visible = false
+    page.Parent = self.Pages
+
+    local pagePad = Instance.new("UIPadding")
+    pagePad.PaddingTop = UDim.new(0,2)
+    pagePad.PaddingBottom = UDim.new(0,2)
+    pagePad.Parent = page
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0,6)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = page
+
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        page.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y + 8)
+    end)
+
+    local order = 0
+    local Tab = {}
+
+    local function Open()
+        if self.Current then
+            self.Current.Page.Visible = false
+            self.Current.Text.TextColor3 = Color3.fromRGB(170,170,170)
+        end
+
+        self.Current = {Page = page,Text = txt}
+        page.Visible = true
+        txt.TextColor3 = Color3.new(1,1,1)
+    end
+
+    button.MouseButton1Click:Connect(Open)
+
+    if not self.Current then
+        Open()
+    end
+
+    function Tab:CreateSection(text)
+        order += 1
+
+        local sec = Instance.new("TextLabel")
+        sec.LayoutOrder = order
+        sec.Size = UDim2.new(1,0,0,28)
+        sec.BackgroundColor3 = Color3.fromRGB(255,255,255)
+        sec.BackgroundTransparency = .94
+        sec.Text = text
+        sec.TextColor3 = Color3.new(1,1,1)
+        sec.Font = Enum.Font.GothamBold
+        sec.TextSize = 13
+        sec.Parent = page
+        Instance.new("UICorner",sec).CornerRadius = UDim.new(0,10)
+    end
+
+function Tab:CreateSection2(text)
+    order += 1
+
+    local holder = Instance.new("Frame")
+    holder.LayoutOrder = order
+    holder.Size = UDim2.new(1,0,0,24)
+    holder.BackgroundTransparency = 1
+    holder.Parent = page
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,0,1,0)
+    label.BackgroundTransparency = 1
+    label.Text = text or "Section"
+    label.TextColor3 = Color3.new(1,1,1)
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = holder
+
+    local line = Instance.new("Frame")
+    line.Size = UDim2.new(1,0,0,1)
+    line.Position = UDim2.new(0,0,1,-1)
+    line.BorderSizePixel = 0
+    line.BackgroundColor3 = Color3.fromRGB(60,60,60)
+    line.Parent = holder
+end
+
+    function Tab:CreateButton(text,icon,callback)
+        order += 1
+
+        local btn = Instance.new("TextButton")
+        btn.LayoutOrder = order
+        btn.Size = UDim2.new(1,0,0,30)
+        btn.BackgroundColor3 = Color3.fromRGB(255,255,255)
+        btn.BackgroundTransparency = .93
+        btn.Text = ""
+        btn.Parent = page
+        Instance.new("UICorner",btn).CornerRadius = UDim.new(0,10)
+
+        local bimg = Instance.new("ImageLabel")
+        bimg.Size = UDim2.new(0,16,0,16)
+        bimg.Position = UDim2.new(0,8,.5,-8)
+        bimg.BackgroundTransparency = 1
+        bimg.Image = icon or ""
+        bimg.Parent = btn
+
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.new(1,-32,1,0)
+        label.Position = UDim2.new(0,28,0,0)
+        label.BackgroundTransparency = 1
+        label.Text = text
+        label.TextColor3 = Color3.new(1,1,1)
+        label.Font = Enum.Font.GothamMedium
+        label.TextSize = 13
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.Parent = btn
+
+        btn.MouseButton1Click:Connect(function()
+            Tween(btn,.08,{Size = UDim2.new(1,-4,0,28)})
+            task.wait(.08)
+            Tween(btn,.08,{Size = UDim2.new(1,0,0,30)})
+
+            if callback then
+                callback()
+            end
+        end)
+    end
+
+function Tab:CreateParagraph(title,text)
+    order += 1
+
+    local size = TextService:GetTextSize(
+        text or "",
+        13,
+        Enum.Font.Gotham,
+        Vector2.new(page.AbsoluteSize.X - 20,9999)
+    )
+
+    local holder = Instance.new("Frame")
+    holder.LayoutOrder = order
+    holder.Size = UDim2.new(1,0,0,size.Y + 34)
+    holder.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    holder.BackgroundTransparency = .93
+    holder.Parent = page
+    Instance.new("UICorner",holder).CornerRadius = UDim.new(0,10)
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,-12,0,18)
+    label.Position = UDim2.new(0,8,0,6)
+    label.BackgroundTransparency = 1
+    label.Text = title or "Paragraph"
+    label.TextColor3 = Color3.new(1,1,1)
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = holder
+
+    local info = Instance.new("TextLabel")
+    info.Size = UDim2.new(1,-12,0,size.Y)
+    info.Position = UDim2.new(0,8,0,24)
+    info.BackgroundTransparency = 1
+    info.Text = text or ""
+    info.TextWrapped = true
+    info.TextYAlignment = Enum.TextYAlignment.Top
+    info.TextXAlignment = Enum.TextXAlignment.Left
+    info.TextColor3 = Color3.fromRGB(220,220,220)
+    info.Font = Enum.Font.Gotham
+    info.TextSize = 13
+    info.Parent = holder
+
+    local Paragraph = {}
+
+    function Paragraph:SetText(newText)
+        local newSize = TextService:GetTextSize(
+            newText or "",
+            13,
+            Enum.Font.Gotham,
+            Vector2.new(page.AbsoluteSize.X - 20,9999)
+        )
+
+        holder.Size = UDim2.new(1,0,0,newSize.Y + 34)
+        info.Size = UDim2.new(1,-12,0,newSize.Y)
+        info.Text = newText
+    end
+
+    function Paragraph:SetTitle(newTitle)
+        label.Text = newTitle
+    end
+
+    return Paragraph
+end
+
+function Tab:CreateScreen(title,text)
+    order += 1
+
+    local holder = Instance.new("Frame")
+    holder.LayoutOrder = order
+    holder.Size = UDim2.new(1,0,0,60)
+    holder.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    holder.BackgroundTransparency = .93
+    holder.Parent = page
+    Instance.new("UICorner",holder).CornerRadius = UDim.new(0,10)
+
+    local avatar = Instance.new("ImageLabel")
+    avatar.Size = UDim2.new(0,42,0,42)
+    avatar.Position = UDim2.new(0,8,0.5,-21)
+    avatar.BackgroundTransparency = 1
+    avatar.Parent = holder
+    Instance.new("UICorner",avatar).CornerRadius = UDim.new(1,0)
+
+    local img = game.Players:GetUserThumbnailAsync(
+        Player.UserId,
+        Enum.ThumbnailType.HeadShot,
+        Enum.ThumbnailSize.Size100x100
+    )
+
+    avatar.Image = img
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,-60,0,18)
+    label.Position = UDim2.new(0,56,0,10)
+    label.BackgroundTransparency = 1
+    label.Text = title or Player.Name
+    label.TextColor3 = Color3.new(1,1,1)
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = holder
+
+    local info = Instance.new("TextLabel")
+    info.Size = UDim2.new(1,-60,0,18)
+    info.Position = UDim2.new(0,56,0,30)
+    info.BackgroundTransparency = 1
+    info.Text = text or "Description"
+    info.TextColor3 = Color3.fromRGB(220,220,220)
+    info.Font = Enum.Font.Gotham
+    info.TextSize = 12
+    info.TextXAlignment = Enum.TextXAlignment.Left
+    info.Parent = holder
+
+    local Screen = {}
+
+    function Screen:SetTitle(v)
+        label.Text = v
+    end
+
+    function Screen:SetText(v)
+        info.Text = v
+    end
+
+    function Screen:SetImage(id)
+        avatar.Image = id
+    end
+
+    return Screen
+end
+
+function Tab:CreateTextbox(text,placeholder,callback)
+    order += 1
+
+    local holder = Instance.new("Frame")
+    holder.LayoutOrder = order
+    holder.Size = UDim2.new(1,0,0,56)
+    holder.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    holder.BackgroundTransparency = .93
+    holder.Parent = page
+    Instance.new("UICorner",holder).CornerRadius = UDim.new(0,10)
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,-12,0,18)
+    label.Position = UDim2.new(0,8,0,6)
+    label.BackgroundTransparency = 1
+    label.Text = text or "Textbox"
+    label.TextColor3 = Color3.new(1,1,1)
+    label.Font = Enum.Font.GothamMedium
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = holder
+
+    local box = Instance.new("TextBox")
+    box.Size = UDim2.new(1,-12,0,24)
+    box.Position = UDim2.new(0,6,0,26)
+    box.BackgroundColor3 = Color3.fromRGB(25,25,25)
+    box.Text = ""
+    box.PlaceholderText = placeholder or "Type here..."
+    box.PlaceholderColor3 = Color3.fromRGB(160,160,160)
+    box.TextColor3 = Color3.new(1,1,1)
+    box.ClearTextOnFocus = false
+    box.Font = Enum.Font.Gotham
+    box.TextSize = 13
+    box.Parent = holder
+    Instance.new("UICorner",box).CornerRadius = UDim.new(0,8)
+
+    box.FocusLost:Connect(function(enterPressed)
+        if callback then
+            callback(box.Text,enterPressed)
+        end
+    end)
+
+    local Textbox = {}
+
+    function Textbox:SetText(value)
+        box.Text = value
+    end
+
+    function Textbox:GetText()
+        return box.Text
+    end
+
+    function Textbox:SetPlaceholder(value)
+        box.PlaceholderText = value
+    end
+
+    return Textbox
+end
+
+function Tab:CreateDropdown(text,list,callback)
+    order += 1
+
+    local opened = false
+    local selected = nil
+    local options = {}
+
+    local holder = Instance.new("Frame")
+    holder.LayoutOrder = order
+    holder.Size = UDim2.new(1,0,0,52)
+    holder.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    holder.BackgroundTransparency = .93
+    holder.ClipsDescendants = true
+    holder.Parent = page
+    Instance.new("UICorner",holder).CornerRadius = UDim.new(0,10)
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1,-12,0,18)
+    title.Position = UDim2.new(0,8,0,6)
+    title.BackgroundTransparency = 1
+    title.Text = text or "Dropdown"
+    title.TextColor3 = Color3.new(1,1,1)
+    title.Font = Enum.Font.GothamMedium
+    title.TextSize = 13
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = holder
+
+    local main = Instance.new("TextButton")
+    main.Size = UDim2.new(1,-12,0,24)
+    main.Position = UDim2.new(0,6,0,24)
+    main.BackgroundColor3 = Color3.fromRGB(25,25,25)
+    main.Text = ""
+    main.Parent = holder
+    Instance.new("UICorner",main).CornerRadius = UDim.new(0,8)
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,-26,1,0)
+    label.Position = UDim2.new(0,8,0,0)
+    label.BackgroundTransparency = 1
+    label.Text = "Selecionar"
+    label.TextColor3 = Color3.fromRGB(220,220,220)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = main
+
+    local arrow = Instance.new("TextLabel")
+    arrow.Size = UDim2.new(0,18,1,0)
+    arrow.Position = UDim2.new(1,-20,0,0)
+    arrow.BackgroundTransparency = 1
+    arrow.Text = "v"
+    arrow.TextColor3 = Color3.new(1,1,1)
+    arrow.Font = Enum.Font.GothamBold
+    arrow.TextSize = 12
+    arrow.Parent = main
+
+    local listHolder = Instance.new("Frame")
+    listHolder.Position = UDim2.new(0,6,0,50)
+    listHolder.Size = UDim2.new(1,-12,0,0)
+    listHolder.BackgroundTransparency = 1
+    listHolder.Parent = holder
+
+    local layout = Instance.new("UIListLayout")
+    layout.Parent = listHolder
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+
+    local function RefreshSize()
+        local count = #options
+
+        if opened then
+            holder.Size = UDim2.new(1,0,0,52 + count * 26)
+            listHolder.Size = UDim2.new(1,-12,0,count * 26)
+        else
+            holder.Size = UDim2.new(1,0,0,52)
+            listHolder.Size = UDim2.new(1,-12,0,0)
+        end
+    end
+
+    local function CreateOption(value)
+        local option = Instance.new("TextButton")
+        option.Size = UDim2.new(1,0,0,26)
+        option.BackgroundTransparency = 1
+        option.Text = tostring(value)
+        option.TextColor3 = Color3.fromRGB(220,220,220)
+        option.Font = Enum.Font.Gotham
+        option.TextSize = 12
+        option.Parent = listHolder
+
+        option.MouseButton1Click:Connect(function()
+            selected = value
+            label.Text = tostring(value)
+            opened = false
+            arrow.Text = "v"
+            Tween(holder,.15,{Size = UDim2.new(1,0,0,52)})
+
+            if callback then
+                callback(value)
+            end
+        end)
+
+        table.insert(options,{Name = value, Button = option})
+        RefreshSize()
+    end
+
+    for _,v in pairs(list or {}) do
+        CreateOption(v)
+    end
+
+    main.MouseButton1Click:Connect(function()
+        opened = not opened
+
+        if opened then
+            arrow.Text = "^"
+        else
+            arrow.Text = "v"
+        end
+
+        RefreshSize()
+    end)
+
+    local Dropdown = {}
+
+    function Dropdown:Set(value)
+        selected = value
+        label.Text = tostring(value)
+
+        if callback then
+            callback(value)
+        end
+    end
+
+    function Dropdown:Get()
+        return selected
+    end
+
+    function Dropdown:Add(value)
+        CreateOption(value)
+    end
+
+    function Dropdown:Remove(value)
+        for i,v in pairs(options) do
+            if v.Name == value then
+                v.Button:Destroy()
+                table.remove(options,i)
+                break
+            end
+        end
+
+        RefreshSize()
+    end
+
+    function Dropdown:Clear()
+        for _,v in pairs(options) do
+            v.Button:Destroy()
+        end
+
+        options = {}
+        selected = nil
+        label.Text = "Selecionar"
+        RefreshSize()
+    end
+
+    return Dropdown
+end
+
+function Tab:CreateSlider(text,min,max,default,callback)
+    order += 1
+
+    min = min or 0
+    max = max or 100
+    local value = default or min
+    local dragging = false
+
+    local holder = Instance.new("Frame")
+    holder.LayoutOrder = order
+    holder.Size = UDim2.new(1,0,0,54)
+    holder.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    holder.BackgroundTransparency = .93
+    holder.Parent = page
+    Instance.new("UICorner",holder).CornerRadius = UDim.new(0,10)
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1,-50,0,18)
+    title.Position = UDim2.new(0,8,0,6)
+    title.BackgroundTransparency = 1
+    title.Text = text or "Slider"
+    title.TextColor3 = Color3.new(1,1,1)
+    title.Font = Enum.Font.GothamMedium
+    title.TextSize = 13
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = holder
+
+    local number = Instance.new("TextLabel")
+    number.Size = UDim2.new(0,50,0,18)
+    number.Position = UDim2.new(1,-55,0,6)
+    number.BackgroundTransparency = 1
+    number.TextColor3 = Color3.fromRGB(220,220,220)
+    number.Font = Enum.Font.Gotham
+    number.TextSize = 12
+    number.Text = tostring(value)
+    number.Parent = holder
+
+    local bar = Instance.new("Frame")
+    bar.Size = UDim2.new(1,-12,0,8)
+    bar.Position = UDim2.new(0,6,0,34)
+    bar.BackgroundColor3 = Color3.fromRGB(30,30,30)
+    bar.Parent = holder
+    Instance.new("UICorner",bar).CornerRadius = UDim.new(1,0)
+
+    local fill = Instance.new("Frame")
+    fill.Size = UDim2.new(0,0,1,0)
+    fill.BackgroundColor3 = Color3.new(1,1,1)
+    fill.Parent = bar
+    Instance.new("UICorner",fill).CornerRadius = UDim.new(1,0)
+
+    local function set(v)
+        v = math.clamp(v,min,max)
+        value = math.floor(v)
+
+        local percent = (value - min) / (max - min)
+        fill.Size = UDim2.new(percent,0,1,0)
+        number.Text = tostring(value)
+
+        if callback then
+            callback(value)
+        end
+    end
+
+    set(value)
+
+    bar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+        end
+    end)
+
+    bar.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if not dragging then return end
+
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+            local pos = input.Position.X - bar.AbsolutePosition.X
+            local percent = math.clamp(pos / bar.AbsoluteSize.X,0,1)
+
+            set(min + (max - min) * percent)
+        end
+    end)
+
+    local Slider = {}
+
+    function Slider:Set(v)
+        set(v)
+    end
+
+    function Slider:Get()
+        return value
+    end
+
+    return Slider
+end
+
+function Tab:CreateDiscordInvite(text, inviteLink, logoId)
+    order += 1
+
+    local holder = Instance.new("Frame")
+    holder.LayoutOrder = order
+    holder.Size = UDim2.new(1,0,0,60)
+    holder.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    holder.BackgroundTransparency = .93
+    holder.Parent = page
+    Instance.new("UICorner",holder).CornerRadius = UDim.new(0,10)
+
+    local logo = Instance.new("ImageLabel")
+    logo.Size = UDim2.new(0,40,0,40)
+    logo.Position = UDim2.new(0,10,0.5,-20)
+    logo.BackgroundTransparency = 1
+    logo.Image = logoId or ""
+    logo.Parent = holder
+    Instance.new("UICorner",logo).CornerRadius = UDim.new(1,0)
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1,-120,0,18)
+    title.Position = UDim2.new(0,60,0,10)
+    title.BackgroundTransparency = 1
+    title.Text = text or "Discord"
+    title.TextColor3 = Color3.new(1,1,1)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 13
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = holder
+
+    local link = Instance.new("TextLabel")
+    link.Size = UDim2.new(1,-120,0,18)
+    link.Position = UDim2.new(0,60,0,30)
+    link.BackgroundTransparency = 1
+    link.Text = inviteLink or ""
+    link.TextColor3 = Color3.fromRGB(200,200,200)
+    link.Font = Enum.Font.Gotham
+    link.TextSize = 12
+    link.TextXAlignment = Enum.TextXAlignment.Left
+    link.Parent = holder
+
+    local join = Instance.new("TextButton")
+    join.Size = UDim2.new(0,70,0,26)
+    join.Position = UDim2.new(1,-80,0.5,-13)
+    join.BackgroundColor3 = Color3.fromRGB(40,40,40)
+    join.Text = "Entrar"
+    join.TextColor3 = Color3.new(1,1,1)
+    join.Font = Enum.Font.GothamBold
+    join.TextSize = 12
+    join.Parent = holder
+    Instance.new("UICorner",join).CornerRadius = UDim.new(0,8)
+
+    join.MouseButton1Click:Connect(function()
+        if setclipboard then
+            setclipboard(inviteLink or "")
+        end
+        if syn and syn.request then
+            syn.request({
+                Url = inviteLink,
+                Method = "GET"
+            })
+        end
+    end)
+
+    local DiscordInvite = {}
+
+    function DiscordInvite:SetLink(v)
+        link.Text = v
+        inviteLink = v
+    end
+
+    function DiscordInvite:SetLogo(v)
+        logo.Image = v
+    end
+
+    function DiscordInvite:SetText(v)
+        title.Text = v
+    end
+
+    return DiscordInvite
+end
+
+    function Tab:CreateToggle(text,icon,default,callback)
+    order += 1
+
+    local state = default or false
+
+    local btn = Instance.new("TextButton")
+    btn.LayoutOrder = order
+    btn.Size = UDim2.new(1,0,0,30)
+    btn.BackgroundColor3 = Color3.fromRGB(255,255,255)
+    btn.BackgroundTransparency = .93
+    btn.Text = ""
+    btn.Parent = page
+    Instance.new("UICorner",btn).CornerRadius = UDim.new(0,10)
+
+    local img = Instance.new("ImageLabel")
+    img.Size = UDim2.new(0,16,0,16)
+    img.Position = UDim2.new(0,8,.5,-8)
+    img.BackgroundTransparency = 1
+    img.Image = icon or ""
+    img.Parent = btn
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1,-88,1,0)
+    label.Position = UDim2.new(0,28,0,0)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.new(1,1,1)
+    label.Font = Enum.Font.GothamMedium
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = btn
+
+    local box = Instance.new("Frame")
+    box.Size = UDim2.new(0,36,0,18)
+    box.Position = UDim2.new(1,-45,.5,-9)
+    box.BackgroundColor3 = Color3.fromRGB(40,40,40)
+    box.Parent = btn
+    Instance.new("UICorner",box).CornerRadius = UDim.new(1,0)
+
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.new(0,14,0,14)
+    dot.Position = UDim2.new(0,2,.5,-7)
+    dot.BackgroundColor3 = Color3.new(1,1,1)
+    dot.Parent = box
+    Instance.new("UICorner",dot).CornerRadius = UDim.new(1,0)
+
+    local function Refresh()
+        Tween(dot,.15,{
+            Position = state and UDim2.new(1,-16,.5,-7)
+            or UDim2.new(0,2,.5,-7)
+        })
+    end
+
+    Refresh()
+
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        Refresh()
+
+        if callback then
+            callback(state)
+        end
+    end)
+end
+    return Tab
+end
+
+return Library
