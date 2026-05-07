@@ -1,3 +1,7 @@
+
+
+
+
 local Library = {}
 Library.__index = Library
 
@@ -104,8 +108,345 @@ corner.Parent = open
     top.Font = Enum.Font.GothamBold
     top.TextSize = 14
     top.Parent = main
+    
+    local settingsOpen = false
 
-    local close = Instance.new("TextButton")
+local settings = Instance.new("TextButton")
+settings.Size = UDim2.new(0,24,0,24)
+settings.Position = UDim2.new(1,-56,0,5)
+settings.BackgroundTransparency = 1
+settings.Text = "⚙"
+settings.TextColor3 = Color3.new(1,1,1)
+settings.Font = Enum.Font.GothamBold
+settings.TextSize = 16
+settings.Parent = main
+
+local savedWidth = 430
+local savedHeight = 270
+
+local configFile = "HidexConfig.json"
+
+local config = {
+	Width = 430,
+	Height = 270,
+	Corner = 14,
+	Transparency = 0.08
+}
+
+local HttpService = game:GetService("HttpService")
+
+local function ApplyConfig()
+	savedWidth = config.Width
+	savedHeight = config.Height
+
+	main.Size = UDim2.new(
+		0,
+		config.Width,
+		0,
+		config.Height
+	)
+
+	main.BackgroundTransparency = config.Transparency
+
+	for _,obj in pairs(gui:GetDescendants()) do
+		if obj:IsA("UICorner") then
+			obj.CornerRadius = UDim.new(0,config.Corner)
+		end
+	end
+end
+
+local function SaveConfig()
+	if not writefile then
+		return
+	end
+
+	writefile(
+		configFile,
+		HttpService:JSONEncode(config)
+	)
+
+	Window:Notify(
+		"Config",
+		"Configuração salva"
+	)
+end
+
+local function LoadConfig()
+	if not readfile or not isfile then
+		return
+	end
+
+	if not isfile(configFile) then
+		return
+	end
+
+	local success,data = pcall(function()
+		return HttpService:JSONDecode(
+			readfile(configFile)
+		)
+	end)
+
+	if success and data then
+		config.Width = data.Width or 430
+		config.Height = data.Height or 270
+		config.Corner = data.Corner or 14
+		config.Transparency = data.Transparency or 0.08
+
+		ApplyConfig()
+	end
+end
+
+local function ResetConfig()
+	config = {
+		Width = 430,
+		Height = 270,
+		Corner = 14,
+		Transparency = 0.08
+	}
+
+	ApplyConfig()
+
+	if delfile and isfile and isfile(configFile) then
+		delfile(configFile)
+	end
+
+	Window:Notify(
+		"Config",
+		"Configuração resetada"
+	)
+end
+
+local configFrame = Instance.new("Frame")
+configFrame.Size = UDim2.new(0,0,0,0)
+configFrame.Position = UDim2.new(0.5,-130,0.5,-160)
+configFrame.BackgroundColor3 = Color3.fromRGB(18,18,18)
+configFrame.BackgroundTransparency = 0.1
+configFrame.Visible = false
+configFrame.ClipsDescendants = true
+configFrame.ZIndex = 60
+configFrame.Parent = gui
+Instance.new("UICorner",configFrame).CornerRadius = UDim.new(0,12)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,34)
+title.BackgroundTransparency = 1
+title.Text = "Update | 1.54•"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+title.ZIndex = 61
+title.Parent = configFrame
+
+local closeSettings = Instance.new("TextButton")
+closeSettings.Size = UDim2.new(0,24,0,24)
+closeSettings.Position = UDim2.new(1,-28,0,5)
+closeSettings.BackgroundTransparency = 1
+closeSettings.Text = "X"
+closeSettings.TextColor3 = Color3.new(1,1,1)
+closeSettings.Font = Enum.Font.GothamBold
+closeSettings.TextSize = 13
+closeSettings.ZIndex = 61
+closeSettings.Parent = configFrame
+
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1,-10,1,-84)
+scroll.Position = UDim2.new(0,5,0,38)
+scroll.BackgroundTransparency = 1
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 2
+scroll.CanvasSize = UDim2.new(0,0,0,0)
+scroll.ZIndex = 61
+scroll.Parent = configFrame
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0,8)
+layout.Parent = scroll
+
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	scroll.CanvasSize = UDim2.new(
+		0,
+		0,
+		0,
+		layout.AbsoluteContentSize.Y + 10
+	)
+end)
+
+local padding = Instance.new("UIPadding")
+padding.PaddingLeft = UDim.new(0,5)
+padding.PaddingRight = UDim.new(0,5)
+padding.PaddingTop = UDim.new(0,5)
+padding.Parent = scroll
+
+local function CreateBox(text,default,callback)
+	local holder = Instance.new("Frame")
+	holder.Size = UDim2.new(1,-4,0,58)
+	holder.BackgroundColor3 = Color3.fromRGB(255,255,255)
+	holder.BackgroundTransparency = .94
+	holder.ZIndex = 61
+	holder.Parent = scroll
+	Instance.new("UICorner",holder).CornerRadius = UDim.new(0,10)
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1,-10,0,18)
+	label.Position = UDim2.new(0,8,0,6)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextColor3 = Color3.new(1,1,1)
+	label.Font = Enum.Font.GothamMedium
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.ZIndex = 62
+	label.Parent = holder
+
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(1,-12,0,24)
+	box.Position = UDim2.new(0,6,0,28)
+	box.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	box.Text = tostring(default)
+	box.TextColor3 = Color3.new(1,1,1)
+	box.PlaceholderColor3 = Color3.fromRGB(170,170,170)
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 12
+	box.ClearTextOnFocus = false
+	box.ZIndex = 62
+	box.Parent = holder
+	Instance.new("UICorner",box).CornerRadius = UDim.new(0,8)
+
+	box.FocusLost:Connect(function()
+		local num = tonumber(box.Text)
+
+		if num then
+			callback(num)
+		end
+	end)
+
+	return box
+end
+
+local widthBox = CreateBox("Hub Width",config.Width,function(v)
+	config.Width = math.clamp(v,300,900)
+	ApplyConfig()
+end)
+
+local heightBox = CreateBox("Hub Height",config.Height,function(v)
+	config.Height = math.clamp(v,180,700)
+	ApplyConfig()
+end)
+
+local cornerBox = CreateBox("Corner Radius",config.Corner,function(v)
+	config.Corner = math.clamp(v,0,40)
+	ApplyConfig()
+end)
+
+local transparencyBox = CreateBox("Background Transparency",config.Transparency,function(v)
+	config.Transparency = math.clamp(v,0,1)
+	ApplyConfig()
+end)
+
+local buttonsHolder = Instance.new("Frame")
+buttonsHolder.Size = UDim2.new(1,-4,0,34)
+buttonsHolder.BackgroundTransparency = 1
+buttonsHolder.ZIndex = 70
+buttonsHolder.Parent = scroll
+
+local save = Instance.new("TextButton")
+save.Size = UDim2.new(0.48,0,1,0)
+save.BackgroundColor3 = Color3.fromRGB(45,45,45)
+save.Text = "Salvar"
+save.TextColor3 = Color3.new(1,1,1)
+save.Font = Enum.Font.GothamBold
+save.TextSize = 12
+save.ZIndex = 71
+save.Parent = buttonsHolder
+Instance.new("UICorner",save).CornerRadius = UDim.new(0,8)
+
+local reset = Instance.new("TextButton")
+reset.Size = UDim2.new(0.48,0,1,0)
+reset.Position = UDim2.new(0.52,0,0,0)
+reset.BackgroundColor3 = Color3.fromRGB(45,45,45)
+reset.Text = "reset cnf"
+reset.TextColor3 = Color3.new(1,1,1)
+reset.Font = Enum.Font.GothamBold
+reset.TextSize = 12
+reset.ZIndex = 71
+reset.Parent = buttonsHolder
+Instance.new("UICorner",reset).CornerRadius = UDim.new(0,8)
+
+save.MouseButton1Click:Connect(function()
+	SaveConfig()
+end)
+
+reset.MouseButton1Click:Connect(function()
+	ResetConfig()
+
+	widthBox.Text = tostring(config.Width)
+	heightBox.Text = tostring(config.Height)
+	cornerBox.Text = tostring(config.Corner)
+	transparencyBox.Text = tostring(config.Transparency)
+end)
+
+save.MouseEnter:Connect(function()
+	Tween(save,.15,{
+		BackgroundColor3 = Color3.fromRGB(60,60,60)
+	})
+end)
+
+save.MouseLeave:Connect(function()
+	Tween(save,.15,{
+		BackgroundColor3 = Color3.fromRGB(45,45,45)
+	})
+end)
+
+reset.MouseEnter:Connect(function()
+	Tween(reset,.15,{
+		BackgroundColor3 = Color3.fromRGB(60,60,60)
+	})
+end)
+
+reset.MouseLeave:Connect(function()
+	Tween(reset,.15,{
+		BackgroundColor3 = Color3.fromRGB(45,45,45)
+	})
+end)
+
+closeSettings.MouseButton1Click:Connect(function()
+	settingsOpen = false
+
+	Tween(configFrame,.18,{
+		Size = UDim2.new(0,0,0,0)
+	})
+
+	task.wait(.18)
+
+	configFrame.Visible = false
+end)
+
+settings.MouseButton1Click:Connect(function()
+	settingsOpen = not settingsOpen
+
+	if settingsOpen then
+		configFrame.Visible = true
+
+		configFrame.Size = UDim2.new(0,0,0,0)
+
+		Tween(configFrame,.18,{
+			Size = UDim2.new(0,260,0,320)
+		})
+	else
+		Tween(configFrame,.18,{
+			Size = UDim2.new(0,0,0,0)
+		})
+
+		task.wait(.18)
+
+		configFrame.Visible = false
+	end
+end)
+
+LoadConfig()
+ApplyConfig()
+    
+local close = Instance.new("TextButton")
 close.Size = UDim2.new(0,24,0,24)
 close.Position = UDim2.new(1,-28,0,5)
 close.BackgroundTransparency = 1
@@ -115,8 +456,115 @@ close.Font = Enum.Font.GothamBold
 close.TextSize = 14
 close.Parent = main
 
+local confirmOpen = false
+local confirmFrame
+local blur
+
 close.MouseButton1Click:Connect(function()
-    gui:Destroy()
+	if confirmOpen then
+		return
+	end
+
+	confirmOpen = true
+
+	blur = Instance.new("Frame")
+	blur.Size = UDim2.new(9,0,8,0)
+	blur.BackgroundColor3 = Color3.new(0,0,0)
+	blur.BackgroundTransparency = 1
+	blur.ZIndex = 49
+	blur.Parent = gui
+
+	Tween(blur,.2,{
+		BackgroundTransparency = 1
+	})
+
+	confirmFrame = Instance.new("Frame")
+	confirmFrame.Size = UDim2.new(0,0,0,0)
+	confirmFrame.Position = UDim2.new(0.5,-120,0.5,-60)
+	confirmFrame.BackgroundColor3 = Color3.fromRGB(18,18,18)
+	confirmFrame.ZIndex = 50
+	confirmFrame.Parent = gui
+	Instance.new("UICorner",confirmFrame).CornerRadius = UDim.new(0,12)
+
+	Tween(confirmFrame,.2,{
+		Size = UDim2.new(0,240,0,120)
+	})
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1,0,0,30)
+	title.BackgroundTransparency = 1
+	title.Text = "Close Hub"
+	title.TextColor3 = Color3.new(1,1,1)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 15
+	title.ZIndex = 51
+	title.Parent = confirmFrame
+
+	local desc = Instance.new("TextLabel")
+	desc.Size = UDim2.new(1,-20,0,40)
+	desc.Position = UDim2.new(0,10,0,32)
+	desc.BackgroundTransparency = 1
+	desc.Text = "Are you sure you want to close the hub?"
+	desc.TextWrapped = true
+	desc.TextColor3 = Color3.fromRGB(220,220,220)
+	desc.Font = Enum.Font.Gotham
+	desc.TextSize = 13
+	desc.ZIndex = 51
+	desc.Parent = confirmFrame
+
+	local yes = Instance.new("TextButton")
+	yes.Size = UDim2.new(0,90,0,30)
+	yes.Position = UDim2.new(0,20,1,-40)
+	yes.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	yes.Text = "Yes"
+	yes.TextColor3 = Color3.new(1,1,1)
+	yes.Font = Enum.Font.GothamBold
+	yes.TextSize = 13
+	yes.ZIndex = 51
+	yes.Parent = confirmFrame
+	Instance.new("UICorner",yes).CornerRadius = UDim.new(0,8)
+
+	local no = Instance.new("TextButton")
+	no.Size = UDim2.new(0,90,0,30)
+	no.Position = UDim2.new(1,-110,1,-40)
+	no.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	no.Text = "No"
+	no.TextColor3 = Color3.new(1,1,1)
+	no.Font = Enum.Font.GothamBold
+	no.TextSize = 13
+	no.ZIndex = 51
+	no.Parent = confirmFrame
+	Instance.new("UICorner",no).CornerRadius = UDim.new(0,8)
+
+	yes.MouseButton1Click:Connect(function()
+		Tween(confirmFrame,.15,{
+			Size = UDim2.new(0,0,0,0)
+		})
+
+		Tween(blur,.15,{
+			BackgroundTransparency = 1
+		})
+
+		task.wait(.15)
+		gui:Destroy()
+	end)
+
+	no.MouseButton1Click:Connect(function()
+		confirmOpen = false
+
+		Tween(confirmFrame,.15,{
+			Size = UDim2.new(0,0,0,0)
+		})
+
+		Tween(blur,.15,{
+			BackgroundTransparency = 1
+		})
+
+		task.wait(.15)
+
+		confirmFrame:Destroy()
+		blur:Destroy()
+	end)
 end)
 
     local tabs = Instance.new("Frame")
@@ -152,6 +600,429 @@ end)
     function self:SetTitle(text)
         top.Text = text
     end
+    
+    function self:SetKeySystem(data)
+	data = data or {}
+
+	local Keys = data.Keys or {"Hidex123"}
+	local SaveKey = data.SaveKey ~= false
+	local FileName = data.FileName or "HidexKey.txt"
+	local Title = data.Title or "Hidex Key System"
+	local Description = data.Description or "Digite a key para continuar"
+	local GetKeyLink = data.GetKeyLink or ""
+	local BlurBackground = data.BlurBackground ~= false
+	local CorrectCallback = data.OnCorrect or function() end
+
+	local unlocked = false
+
+	main.Visible = false
+	open.Visible = false
+
+	if SaveKey and readfile and isfile and isfile(FileName) then
+		local saved = readfile(FileName)
+
+		for _,k in pairs(Keys) do
+			if saved == k then
+				unlocked = true
+				break
+			end
+		end
+	end
+
+	if unlocked then
+		main.Visible = true
+		open.Visible = true
+		CorrectCallback()
+		return
+	end
+
+	local blur
+
+	if BlurBackground then
+		blur = Instance.new("Frame")
+		blur.Size = UDim2.new(5,0,5,0)
+		blur.BackgroundColor3 = Color3.new(0,0,0)
+		blur.BackgroundTransparency = .35
+		blur.BorderSizePixel = 0
+		blur.ZIndex = 998
+		blur.Parent = gui
+	end
+
+	local keyFrame = Instance.new("Frame")
+	keyFrame.Size = UDim2.new(0,0,0,0)
+	keyFrame.Position = UDim2.new(.5,-170,.5,-105)
+	keyFrame.BackgroundColor3 = Color3.fromRGB(16,16,16)
+	keyFrame.BackgroundTransparency = .05
+	keyFrame.ZIndex = 999
+	keyFrame.ClipsDescendants = true
+	keyFrame.Parent = gui
+	Instance.new("UICorner",keyFrame).CornerRadius = UDim.new(0,14)
+
+	Tween(keyFrame,.2,{
+		Size = UDim2.new(0,340,0,210)
+	})
+
+	local topBar = Instance.new("Frame")
+	topBar.Size = UDim2.new(1,0,0,36)
+	topBar.BackgroundTransparency = 1
+	topBar.ZIndex = 1000
+	topBar.Parent = keyFrame
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1,0,1,0)
+	title.BackgroundTransparency = 1
+	title.Text = Title
+	title.TextColor3 = Color3.new(1,1,1)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 15
+	title.ZIndex = 1000
+	title.Parent = topBar
+
+	local desc = Instance.new("TextLabel")
+	desc.Size = UDim2.new(1,-24,0,40)
+	desc.Position = UDim2.new(0,12,0,42)
+	desc.BackgroundTransparency = 1
+	desc.Text = Description
+	desc.TextWrapped = true
+	desc.TextColor3 = Color3.fromRGB(200,200,200)
+	desc.Font = Enum.Font.Gotham
+	desc.TextSize = 12
+	desc.ZIndex = 1000
+	desc.Parent = keyFrame
+
+	local boxHolder = Instance.new("Frame")
+	boxHolder.Size = UDim2.new(1,-24,0,38)
+	boxHolder.Position = UDim2.new(0,12,0,94)
+	boxHolder.BackgroundColor3 = Color3.fromRGB(28,28,28)
+	boxHolder.ZIndex = 1000
+	boxHolder.Parent = keyFrame
+	Instance.new("UICorner",boxHolder).CornerRadius = UDim.new(0,10)
+
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(1,-10,1,0)
+	box.Position = UDim2.new(0,10,0,0)
+	box.BackgroundTransparency = 1
+	box.Text = ""
+	box.PlaceholderText = "Digite sua key..."
+	box.PlaceholderColor3 = Color3.fromRGB(140,140,140)
+	box.TextColor3 = Color3.new(1,1,1)
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 13
+	box.ClearTextOnFocus = false
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.ZIndex = 1001
+	box.Parent = boxHolder
+
+	local status = Instance.new("TextLabel")
+	status.Size = UDim2.new(1,-24,0,18)
+	status.Position = UDim2.new(0,12,0,136)
+	status.BackgroundTransparency = 1
+	status.Text = ""
+	status.TextColor3 = Color3.fromRGB(255,80,80)
+	status.Font = Enum.Font.Gotham
+	status.TextSize = 11
+	status.TextXAlignment = Enum.TextXAlignment.Left
+	status.ZIndex = 1000
+	status.Parent = keyFrame
+
+	local verify = Instance.new("TextButton")
+	verify.Size = UDim2.new(0.48,-4,0,34)
+	verify.Position = UDim2.new(0,12,1,-46)
+	verify.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	verify.Text = "Verificar"
+	verify.TextColor3 = Color3.new(1,1,1)
+	verify.Font = Enum.Font.GothamBold
+	verify.TextSize = 12
+	verify.ZIndex = 1000
+	verify.Parent = keyFrame
+	Instance.new("UICorner",verify).CornerRadius = UDim.new(0,10)
+
+	local getKey = Instance.new("TextButton")
+	getKey.Size = UDim2.new(0.48,-4,0,34)
+	getKey.Position = UDim2.new(0.52,0,1,-46)
+	getKey.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	getKey.Text = "Copiar Link"
+	getKey.TextColor3 = Color3.new(1,1,1)
+	getKey.Font = Enum.Font.GothamBold
+	getKey.TextSize = 12
+	getKey.ZIndex = 1000
+	getKey.Parent = keyFrame
+	Instance.new("UICorner",getKey).CornerRadius = UDim.new(0,10)
+
+	local checking = false
+
+	local function Unlock()
+		main.Visible = true
+		open.Visible = true
+
+		Tween(keyFrame,.18,{
+			Size = UDim2.new(0,0,0,0)
+		})
+
+		if blur then
+			Tween(blur,.18,{
+				BackgroundTransparency = 1
+			})
+		end
+
+		task.wait(.18)
+
+		if blur then
+			blur:Destroy()
+		end
+
+		keyFrame:Destroy()
+
+		CorrectCallback()
+	end
+
+	local function CheckKey()
+		if checking then
+			return
+		end
+
+		checking = true
+
+		local input = box.Text
+
+		verify.Text = "Checking..."
+
+		task.wait(.35)
+
+		for _,k in pairs(Keys) do
+			if input == k then
+				status.TextColor3 = Color3.fromRGB(80,255,120)
+				status.Text = "Key correta"
+
+				if SaveKey and writefile then
+					writefile(FileName,input)
+				end
+
+				task.wait(.4)
+
+				Unlock()
+
+				return
+			end
+		end
+
+		status.TextColor3 = Color3.fromRGB(255,80,80)
+		status.Text = "Key inválida"
+
+		verify.Text = "Verificar"
+
+		Tween(boxHolder,.08,{
+			Position = UDim2.new(0,8,0,94)
+		})
+
+		task.wait(.08)
+
+		Tween(boxHolder,.08,{
+			Position = UDim2.new(0,16,0,94)
+		})
+
+		task.wait(.08)
+
+		Tween(boxHolder,.08,{
+			Position = UDim2.new(0,12,0,94)
+		})
+
+		checking = false
+	end
+
+	verify.MouseButton1Click:Connect(CheckKey)
+
+	box.FocusLost:Connect(function(enter)
+		if enter then
+			CheckKey()
+		end
+	end)
+
+	getKey.MouseButton1Click:Connect(function()
+		if GetKeyLink ~= "" and setclipboard then
+			setclipboard(GetKeyLink)
+
+			status.TextColor3 = Color3.fromRGB(120,170,255)
+			status.Text = "Link copiado"
+		end
+	end)
+
+	verify.MouseEnter:Connect(function()
+		Tween(verify,.15,{
+			BackgroundColor3 = Color3.fromRGB(50,50,50)
+		})
+	end)
+
+	verify.MouseLeave:Connect(function()
+		Tween(verify,.15,{
+			BackgroundColor3 = Color3.fromRGB(35,35,35)
+		})
+	end)
+
+	getKey.MouseEnter:Connect(function()
+		Tween(getKey,.15,{
+			BackgroundColor3 = Color3.fromRGB(50,50,50)
+		})
+	end)
+
+	getKey.MouseLeave:Connect(function()
+		Tween(getKey,.15,{
+			BackgroundColor3 = Color3.fromRGB(35,35,35)
+		})
+	end)
+
+	Dragify(keyFrame,topBar)
+end
+    
+    function self:SetKeySystem(data)
+	data = data or {}
+
+	local Keys = data.Keys or {"Hidex123"}
+	local SaveKey = data.SaveKey ~= false
+	local FileName = data.FileName or "HidexKey.txt"
+	local Title = data.Title or "Key System"
+	local Description = data.Description or "Digite sua key"
+	local GetKeyLink = data.GetKeyLink or ""
+	local OnCorrect = data.OnCorrect or function() end
+
+	local unlocked = false
+
+	if SaveKey and readfile and isfile and isfile(FileName) then
+		local saved = readfile(FileName)
+
+		for _,key in pairs(Keys) do
+			if saved == key then
+				unlocked = true
+				break
+			end
+		end
+	end
+
+	if unlocked then
+		OnCorrect()
+		return
+	end
+
+	local keyGui = Instance.new("Frame")
+	keyGui.Size = UDim2.new(0,0,0,0)
+	keyGui.Position = UDim2.new(.5,-150,.5,-90)
+	keyGui.BackgroundColor3 = Color3.fromRGB(18,18,18)
+	keyGui.Parent = self.Gui
+	keyGui.ZIndex = 200
+	keyGui.ClipsDescendants = true
+	Instance.new("UICorner",keyGui).CornerRadius = UDim.new(0,12)
+
+	Tween(keyGui,.2,{
+		Size = UDim2.new(0,300,0,180)
+	})
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1,0,0,34)
+	title.BackgroundTransparency = 1
+	title.Text = Title
+	title.TextColor3 = Color3.new(1,1,1)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 15
+	title.ZIndex = 201
+	title.Parent = keyGui
+
+	local desc = Instance.new("TextLabel")
+	desc.Size = UDim2.new(1,-20,0,20)
+	desc.Position = UDim2.new(0,10,0,38)
+	desc.BackgroundTransparency = 1
+	desc.Text = Description
+	desc.TextColor3 = Color3.fromRGB(210,210,210)
+	desc.Font = Enum.Font.Gotham
+	desc.TextSize = 12
+	desc.ZIndex = 201
+	desc.Parent = keyGui
+
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(1,-20,0,34)
+	box.Position = UDim2.new(0,10,0,70)
+	box.BackgroundColor3 = Color3.fromRGB(30,30,30)
+	box.Text = ""
+	box.PlaceholderText = "Digite a key..."
+	box.PlaceholderColor3 = Color3.fromRGB(170,170,170)
+	box.TextColor3 = Color3.new(1,1,1)
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 13
+	box.ClearTextOnFocus = false
+	box.ZIndex = 201
+	box.Parent = keyGui
+	Instance.new("UICorner",box).CornerRadius = UDim.new(0,8)
+
+	local check = Instance.new("TextButton")
+	check.Size = UDim2.new(0.48,-5,0,30)
+	check.Position = UDim2.new(0,10,1,-40)
+	check.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	check.Text = "Check"
+	check.TextColor3 = Color3.new(1,1,1)
+	check.Font = Enum.Font.GothamBold
+	check.TextSize = 12
+	check.ZIndex = 201
+	check.Parent = keyGui
+	Instance.new("UICorner",check).CornerRadius = UDim.new(0,8)
+
+	local get = Instance.new("TextButton")
+	get.Size = UDim2.new(0.48,-5,0,30)
+	get.Position = UDim2.new(0.52,0,1,-40)
+	get.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	get.Text = "Get Key"
+	get.TextColor3 = Color3.new(1,1,1)
+	get.Font = Enum.Font.GothamBold
+	get.TextSize = 12
+	get.ZIndex = 201
+	get.Parent = keyGui
+	Instance.new("UICorner",get).CornerRadius = UDim.new(0,8)
+
+	check.MouseButton1Click:Connect(function()
+		local text = box.Text
+
+		for _,key in pairs(Keys) do
+			if text == key then
+				if SaveKey and writefile then
+					writefile(FileName,text)
+				end
+
+				self:Notify(
+					"Key System",
+					"Key correta"
+				)
+
+				Tween(keyGui,.18,{
+					Size = UDim2.new(0,0,0,0)
+				})
+
+				task.wait(.18)
+
+				keyGui:Destroy()
+
+				OnCorrect()
+
+				return
+			end
+		end
+
+		self:Notify(
+			"Key System",
+			"Key inválida"
+		)
+	end)
+
+	get.MouseButton1Click:Connect(function()
+		if setclipboard and GetKeyLink ~= "" then
+			setclipboard(GetKeyLink)
+
+			self:Notify(
+				"Key System",
+				"Link copiado"
+			)
+		end
+	end)
+
+	Dragify(keyGui,title)
+end
 
    function self:DestroyGui()
     if self.Gui then
@@ -225,18 +1096,35 @@ end
         end)
     end
 
-    open.MouseButton1Click:Connect(function()
-        if main.Visible then
-            Tween(main,.18,{Size = UDim2.new(0,430,0,0)})
-            task.wait(.18)
-            main.Visible = false
-            main.Size = UDim2.new(0,430,0,270)
-        else
-            main.Size = UDim2.new(0,430,0,0)
-            main.Visible = true
-            Tween(main,.18,{Size = UDim2.new(0,430,0,270)})
-        end
-    end)
+local opened = false
+
+open.MouseButton1Click:Connect(function()
+	opened = not opened
+
+	if opened then
+		main.Visible = true
+
+		Tween(main,.18,{
+			Size = UDim2.new(0,savedWidth,0,savedHeight)
+		})
+
+		Tween(open,.18,{
+			Rotation = 90
+		})
+	else
+		Tween(main,.18,{
+			Size = UDim2.new(0,savedWidth,0,0)
+		})
+
+		Tween(open,.18,{
+			Rotation = 0
+		})
+
+		task.wait(.18)
+
+		main.Visible = false
+	end
+end)
 
     Dragify(main,top)
     Dragify(open,open)
@@ -313,7 +1201,7 @@ function Library:CreateTab(name,icon)
     if not self.Current then
         Open()
     end
-
+    
     function Tab:CreateSection(text)
         order += 1
 
